@@ -60,11 +60,11 @@
  <form id="rsvp"><label for="rsvpName"><b>Tên của bạn</b></label><input class="field" id="rsvpName" required placeholder="Nhập tên của bạn">
  <div class="choices"><button class="choice active" type="button" data-choice="Tham dự">Tham dự</button><button class="choice" type="button" data-choice="Không tham dự">Không tham dự</button><button class="choice" type="button" data-choice="Chưa chắc">Chưa chắc</button></div>
  <div class="rowline"><b>Số người tham dự</b><input class="field" id="guestCount" type="number" min="1" max="10" value="1"></div><button class="submit" type="submit">Gửi xác nhận</button></form>
- <p class="note" id="rsvpMessage">Bản demo lưu xác nhận trên trình duyệt đang sử dụng. Muốn nhận câu trả lời từ mọi khách trên một nơi chung, cần kết nối thêm Google Sheets hoặc dịch vụ biểu mẫu.</p></div>
+ <p class="note" id="rsvpMessage">Câu trả lời được gửi về bảng tính chung của ban tổ chức.</p></div>
 </div></section>
 <section class="page" id="trang-7"><div class="wrap fade-in">
  <div style="text-align:center;margin-bottom:28px"><div class="eyebrow">🔹 SỔ LƯU BÚT</div></div>
- <div class="form-card"><h2>▤ Gửi Lời Chúc</h2><form id="guestbook"><input class="field" id="wishName" required placeholder="Tên của bạn"><textarea class="field" id="wishText" required rows="5" placeholder="Lời chúc"></textarea><button class="submit" type="submit">Gửi lời chúc</button></form><div id="wishes"></div><p class="note">Lời chúc trong bản demo được lưu trên trình duyệt này.</p></div>
+ <div class="form-card"><h2>▤ Gửi Lời Chúc</h2><form id="guestbook"><input class="field" id="wishName" required placeholder="Tên của bạn"><textarea class="field" id="wishText" required rows="5" placeholder="Lời chúc"></textarea><button class="submit" type="submit">Gửi lời chúc</button></form><div id="wishes"></div><p class="note">Lời chúc được chia sẻ với những khách truy cập thiệp.</p></div>
 </div></section>
 <section class="page thanks" id="trang-8"><div class="wrap fade-in">
  <img class="round-photo" src="assets/portrait.jpg" alt="Chân dung Duy Lợi"><p class="body-copy" style="font-size:22px;margin-top:38px">Cảm ơn bạn đã luôn đồng hành và chia sẻ niềm vui này.</p><div class="script">— Duy Lợi</div>
@@ -81,10 +81,64 @@ openBtn.addEventListener('click',()=>{inside.classList.add('open');document.getE
 const cal=document.getElementById('calendar');['T2','T3','T4','T5','T6','T7','CN'].forEach(x=>{let s=document.createElement('span');s.className='day';s.textContent=x;cal.append(s)});
 for(let i=0;i<4;i++){let s=document.createElement('span');cal.append(s)}for(let d=1;d<=31;d++){let s=document.createElement('span');s.textContent=d;if(d===2)s.className='selected';cal.append(s)}
 let selected='Tham dự';document.querySelectorAll('.choice').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.choice').forEach(x=>x.classList.remove('active'));b.classList.add('active');selected=b.dataset.choice}));
-document.getElementById('rsvp').addEventListener('submit',e=>{e.preventDefault();const item={name:document.getElementById('rsvpName').value.trim(),choice:selected,count:document.getElementById('guestCount').value};let all=JSON.parse(localStorage.getItem('duyloi-rsvp')||'[]');all.push(item);localStorage.setItem('duyloi-rsvp',JSON.stringify(all));document.getElementById('rsvpMessage').textContent='Đã lưu xác nhận trên thiết bị này. Cảm ơn '+item.name+'!';e.target.reset();});
-function renderWishes(){let list=JSON.parse(localStorage.getItem('duyloi-wishes')||'[]');document.getElementById('wishes').innerHTML=list.map(x=>`<div class="guest"><strong>${escapeHtml(x.name)}</strong><p>${escapeHtml(x.text).replace(/\n/g,'<br>')}</p></div>`).join('')}
-function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-document.getElementById('guestbook').addEventListener('submit',e=>{e.preventDefault();let list=JSON.parse(localStorage.getItem('duyloi-wishes')||'[]');list.unshift({name:document.getElementById('wishName').value.trim(),text:document.getElementById('wishText').value.trim()});localStorage.setItem('duyloi-wishes',JSON.stringify(list));e.target.reset();renderWishes()});renderWishes();
+const SHEETS_API="https://script.google.com/macros/s/AKfycbwylWcqoldafxGFTM1_KhFo2dFYow5DlmdDPlyG-hBXgfZwGWU4s6AACYIcXwMJ5hNPQw/exec";
+function postToSheets(payload){
+ const body=new URLSearchParams(payload);
+ return fetch(SHEETS_API,{method:'POST',mode:'no-cors',body});
+}
+document.getElementById('rsvp').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const name=document.getElementById('rsvpName').value.trim();
+ const guests=Math.max(1,Math.min(10,Number(document.getElementById('guestCount').value)||1));
+ const message=document.getElementById('rsvpMessage');
+ message.textContent='Đang gửi xác nhận...';
+ try{
+  await postToSheets({action:'rsvp',name,status:selected,guests:String(guests)});
+  message.textContent='Đã gửi xác nhận. Cảm ơn '+name+' nhé!';
+  e.target.reset();
+  selected='Tham dự';
+  document.querySelectorAll('.choice').forEach((b,i)=>b.classList.toggle('active',i===0));
+ }catch(err){message.textContent='Chưa gửi được. Bạn vui lòng thử lại.';}
+});
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderWishes(list){
+ const target=document.getElementById('wishes');
+ target.innerHTML='';
+ list.forEach(x=>{
+  const card=document.createElement('div');card.className='guest';
+  const name=document.createElement('strong');name.textContent=x[1]||'Khách mời';
+  const message=document.createElement('p');message.textContent=x[2]||'';
+  card.append(name,message);target.append(card);
+ });
+}
+function loadWishes(){
+ const callback='guestbookCallback';
+ window[callback]=result=>{
+  if(result&&result.success)renderWishes(result.data||[]);
+  else document.getElementById('wishes').textContent='Chưa tải được lời chúc.';
+ };
+ const script=document.createElement('script');
+ script.src=SHEETS_API+'?action=guestbook&callback='+callback+'&t='+Date.now();
+ script.onerror=()=>{document.getElementById('wishes').textContent='Không tải được sổ lưu bút. Vui lòng tải lại trang.';};
+ document.body.appendChild(script);
+ script.onload=()=>script.remove();
+}
+document.getElementById('guestbook').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const name=document.getElementById('wishName').value.trim();
+ const message=document.getElementById('wishText').value.trim();
+ const button=e.target.querySelector('button[type="submit"]');
+ button.disabled=true;button.textContent='Đang gửi...';
+ try{
+  await postToSheets({action:'guestbook',name,message});
+  e.target.reset();
+  document.getElementById('wishes').textContent='Đã gửi lời chúc! Đang cập nhật sổ lưu bút...';
+  setTimeout(loadWishes,1200);
+ }catch(err){document.getElementById('wishes').textContent='Chưa gửi được lời chúc. Vui lòng thử lại.';}
+ finally{button.disabled=false;button.textContent='Gửi lời chúc';}
+});
+loadWishes();
+
 const audio=document.getElementById('bgMusic'),musicBtn=document.getElementById('musicBtn');let playing=false;musicBtn.addEventListener('click',async()=>{if(!audio.querySelector('source').getAttribute('src'))return;if(playing){audio.pause();playing=false;musicBtn.classList.remove('playing')}else{try{await audio.play();playing=true;musicBtn.classList.add('playing')}catch(e){alert('Hãy thêm file music.mp3 vào thư mục website để bật nhạc.')}}});
 // Bắt đầu phát nhạc khi khách đã chủ động mở thiệp, nếu có music.mp3.
 openBtn.addEventListener('click',async()=>{try{await audio.play();playing=true;musicBtn.classList.add('playing')}catch(e){}});
