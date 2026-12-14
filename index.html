@@ -76,11 +76,12 @@
 <audio id="bgMusic" loop preload="none"><source src="music.mp3" type="audio/mpeg"></audio>
 <script>
 const openBtn=document.getElementById('openInvite'),inside=document.getElementById('inside'),cover=document.getElementById('cover');
-let autoScrollFrame=null,autoScrollLast=0,autoScrolling=false;
+let autoScrollFrame=null,autoScrollLast=0,autoScrolling=false,autoScrollTimer=null;
 function stopAutoScroll(){
  autoScrolling=false;
  if(autoScrollFrame!==null)cancelAnimationFrame(autoScrollFrame);
- autoScrollFrame=null;
+ if(autoScrollTimer!==null)clearTimeout(autoScrollTimer);
+ autoScrollFrame=null;autoScrollTimer=null;
  document.documentElement.style.scrollBehavior='auto';
 }
 function runAutoScroll(timestamp){
@@ -88,24 +89,25 @@ function runAutoScroll(timestamp){
  if(!autoScrollLast)autoScrollLast=timestamp;
  const elapsed=Math.min(timestamp-autoScrollLast,80);
  autoScrollLast=timestamp;
- const scroller=document.scrollingElement||document.documentElement;
- const maxScroll=Math.max(0,scroller.scrollHeight-window.innerHeight);
- if(scroller.scrollTop>=maxScroll-2){stopAutoScroll();return;}
- scroller.scrollTop=Math.min(maxScroll,scroller.scrollTop+elapsed*0.045);
+ const maxScroll=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
+ const current=window.scrollY||document.documentElement.scrollTop||0;
+ if(current>=maxScroll-2){stopAutoScroll();return;}
+ window.scrollTo(0,Math.min(maxScroll,current+elapsed*0.035));
  autoScrollFrame=requestAnimationFrame(runAutoScroll);
 }
 function startAutoScroll(){
- if(autoScrollFrame!==null)cancelAnimationFrame(autoScrollFrame);
+ stopAutoScroll();
  autoScrolling=true;autoScrollLast=0;
  document.documentElement.style.scrollBehavior='auto';
  autoScrollFrame=requestAnimationFrame(runAutoScroll);
 }
 openBtn.addEventListener('click',()=>{
+ stopAutoScroll();
  cover.classList.add('hidden');
  inside.classList.add('open');
- const scroller=document.scrollingElement||document.documentElement;
- scroller.scrollTop=0;
- setTimeout(startAutoScroll,900);
+ window.scrollTo(0,0);
+ // Đợi trình duyệt tính lại chiều cao toàn bộ thiệp rồi mới tự cuộn xuống.
+ autoScrollTimer=setTimeout(startAutoScroll,700);
 });
 // Chỉ cần người xem cuộn, chạm, kéo hoặc dùng bàn phím là tự cuộn dừng lại.
 ['wheel','touchstart','pointerdown'].forEach(type=>window.addEventListener(type,stopAutoScroll,{passive:true}));
