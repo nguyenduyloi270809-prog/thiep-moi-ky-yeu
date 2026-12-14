@@ -67,6 +67,9 @@
 .navdots a:hover{transform:scale(1.7)}
 @media(max-width:520px){.float-sticker.three{left:2%}.float-sticker.four{right:2%}.float-sticker.five{left:5%}.float-sticker.six{right:5%}.page:not(.cover) .wrap::before{inset:-12px -8px}}
 
+
+/* Trang cuối được khóa cho đến khi người xem nhấn nút kết thúc */
+#trang-8{display:none}
 </style>
 </head>
 <body>
@@ -113,7 +116,7 @@
 <section class="page" id="trang-7"><div class="wrap fade-in">
  <div style="text-align:center;margin-bottom:28px"><div class="eyebrow">🔹 SỔ LƯU BÚT</div></div>
  <div class="form-card"><h2>▤ Gửi Lời Chúc</h2><form id="guestbook"><input class="field" id="wishName" required placeholder="Tên của bạn"><textarea class="field" id="wishText" required rows="5" placeholder="Lời chúc"></textarea><button class="submit" type="submit">Gửi lời chúc</button></form><div id="wishes"></div><p class="note">Lời chúc được chia sẻ với những khách truy cập thiệp.</p></div>
- <div style="text-align:center;margin-top:30px"><a class="submit" href="#trang-8" style="display:inline-block;width:auto;min-width:240px;text-decoration:none;padding:17px 28px">🎓 Kết thúc thanh xuân ✨</a></div>
+ <div style="text-align:center;margin-top:30px"><button class="submit" id="finishYouth" type="button" style="display:inline-block;width:auto;min-width:240px;padding:17px 28px">🎓 Kết thúc thanh xuân ✨</button></div>
 </div></section>
 <section class="page thanks" id="trang-8"><div class="wrap fade-in">
  <img class="round-photo" src="assets/portrait.jpg" alt="Chân dung Duy Lợi"><p class="body-copy" style="font-size:22px;margin-top:38px">Cảm ơn cậu nhiều vì đã thu xếp thời gian qua chụp chung cho đủ bộ nhớ thanh xuân nhé!</p><div class="script">— Duy Lợi</div>
@@ -271,6 +274,19 @@ function enableScrollReveal(){
 }
 
 openBtn.addEventListener('click',()=>setTimeout(enableScrollReveal,350));
+
+// Chỉ mở trang kết thúc khi khách chủ động nhấn nút.
+document.getElementById('finishYouth').addEventListener('click',()=>{
+ document.querySelectorAll('main .page').forEach(page=>{
+  if(page.id==='trang-8'){page.style.display='flex';}
+  else{page.style.display='none';}
+ });
+ const dots=document.querySelector('main .navdots');
+ if(dots)dots.style.display='none';
+ stopAutoScroll();
+ document.getElementById('trang-8').scrollIntoView({behavior:'smooth',block:'start'});
+});
+
 
 // Các hạt sáng li ti trôi chậm ở nền, tự dọn để trang luôn nhẹ.
 const sparkleSymbols=['✦','✧','·','✦','⋆'];
