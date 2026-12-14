@@ -81,20 +81,21 @@ function stopAutoScroll(){
  autoScrolling=false;
  if(autoScrollFrame!==null)cancelAnimationFrame(autoScrollFrame);
  autoScrollFrame=null;
- document.documentElement.style.scrollBehavior='';
+ document.documentElement.style.scrollBehavior='auto';
 }
 function runAutoScroll(timestamp){
  if(!autoScrolling)return;
  if(!autoScrollLast)autoScrollLast=timestamp;
- const elapsed=Math.min(timestamp-autoScrollLast,50);
+ const elapsed=Math.min(timestamp-autoScrollLast,80);
  autoScrollLast=timestamp;
- const maxScroll=document.documentElement.scrollHeight-window.innerHeight;
- if(window.scrollY>=maxScroll-1){stopAutoScroll();return;}
- window.scrollTo(0,Math.min(maxScroll,window.scrollY+elapsed*0.022));
+ const scroller=document.scrollingElement||document.documentElement;
+ const maxScroll=Math.max(0,scroller.scrollHeight-window.innerHeight);
+ if(scroller.scrollTop>=maxScroll-2){stopAutoScroll();return;}
+ scroller.scrollTop=Math.min(maxScroll,scroller.scrollTop+elapsed*0.045);
  autoScrollFrame=requestAnimationFrame(runAutoScroll);
 }
 function startAutoScroll(){
- stopAutoScroll();
+ if(autoScrollFrame!==null)cancelAnimationFrame(autoScrollFrame);
  autoScrolling=true;autoScrollLast=0;
  document.documentElement.style.scrollBehavior='auto';
  autoScrollFrame=requestAnimationFrame(runAutoScroll);
@@ -102,8 +103,9 @@ function startAutoScroll(){
 openBtn.addEventListener('click',()=>{
  cover.classList.add('hidden');
  inside.classList.add('open');
- window.scrollTo(0,0);
- setTimeout(startAutoScroll,650);
+ const scroller=document.scrollingElement||document.documentElement;
+ scroller.scrollTop=0;
+ setTimeout(startAutoScroll,900);
 });
 // Chỉ cần người xem cuộn, chạm, kéo hoặc dùng bàn phím là tự cuộn dừng lại.
 ['wheel','touchstart','pointerdown'].forEach(type=>window.addEventListener(type,stopAutoScroll,{passive:true}));
